@@ -225,22 +225,22 @@
     startKickoff("away",good?(two?"Two-point conversion good. Kickoff to the CPU.":"Extra point good. Kickoff to the CPU."):(two?"Two-point try failed. Kickoff to the CPU.":"Extra point missed. Kickoff to the CPU."));
   }
   function startKickoff(receiver,announcement){
-    S.pos=receiver;S.phase="kickoff-ready";S.ball=1;S.first=11;S.down=1;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.returningKickoff=false;S.tryAfterTD=false;
+    S.pos=receiver;S.phase="kickoff-ready";S.ball=20;S.first=30;S.down=1;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.returningKickoff=false;S.tryAfterTD=false;
     S.kickoff={elapsed:0,duration:1.7,receiver,announcement};
     if(receiver==="home"){buildOffense();setupDefense()}else{S.players=[];S.defense=[]}
-    msg(`${announcement} Press Kick off to launch the ball toward the 1-yard line.`);
+    msg(`${announcement} Press Kick off to launch the ball toward the 20-yard line.`);
     update();draw();
   }
   function kickOff(){
     if(S.phase!=="kickoff-ready"||!S.kickoff)return;
     S.phase="kickoff";S.kickoff.elapsed=0;
-    msg(`Kickoff! The ball is flying to the ${S.kickoff.receiver==="home"?S.team.abbr:"CPU"} 1-yard line.`);
+    msg(`Kickoff! The ball is flying to the ${S.kickoff.receiver==="home"?S.team.abbr:"CPU"} 20-yard line.`);
     update();draw();
   }
   function finishKickoff(){
     const receiver=S.kickoff?.receiver;
     S.kickoff=null;
-    S.pos=receiver;S.phase="live";S.ball=1;S.first=11;S.down=1;S.playClock=40;S.elapsed=0;S.clockAcc=0;S.returningKickoff=true;
+    S.pos=receiver;S.phase="live";S.ball=20;S.first=30;S.down=1;S.playClock=40;S.elapsed=0;S.clockAcc=0;S.returningKickoff=true;
     buildOffense();
     const returner=S.players.find(p=>p.role==="RB");
     const blockers=[[-12,8],[-8,10],[-4,7],[4,7],[8,10],[12,8],[-15,5],[15,5],[-5,4],[5,4]];
@@ -248,13 +248,13 @@
     for(const player of S.players){
       player.uniform=receiver==="home"?S.team.color:"#b12c36";
       player.route=[];
-      if(player===returner){player.x=0;player.y=1;player.speed=.15;continue}
+      if(player===returner){player.x=0;player.y=20;player.speed=.15;continue}
       const [x,y]=blockers[blockerIndex++];player.x=x;player.y=y;player.speed=.1;
     }
     if(returner){returner.caught=true;S.carrier=returner}
     const kickingColor=receiver==="home"?"#73818c":S.team.color;
-    S.defense=Array.from({length:11},(_,i)=>({x:(i-5)*3.2,y:22+(i%2)*2,s:.14,role:"kickoff",uniform:kickingColor}));
-    msg("Caught at the 1-yard line! Run it back with the arrow keys; the kicking team is closing in.");
+    S.defense=Array.from({length:11},(_,i)=>({x:(i-5)*3.2,y:38+(i%2)*3,s:.2,role:"kickoff",uniform:kickingColor}));
+    msg("Caught at the 20-yard line! The CPU is running it out as the kicking team closes in.");
     update();draw();
   }
   function endKickoffReturn(spot,tackler){
@@ -373,9 +373,17 @@
     }
     if(S.phase==="live")updateRoutes(dt);
     if(S.phase==="live"&&S.carrier&&(S.pos==="home"||S.returningKickoff)){
-      let dx=0,dy=0;for(const k of["ArrowLeft","KeyA"])if(S.held.has(k))dx--;for(const k of["ArrowRight","KeyD"])if(S.held.has(k))dx++;
-      for(const k of["ArrowUp","KeyW"])if(S.held.has(k))dy++;for(const k of["ArrowDown","KeyS"])if(S.held.has(k))dy--;
-      if(dx||dy)move(S.carrier,dx,dy,S.carrier.speed*(S.held.has("Space")?1.55:1)*dt*60);
+      if(S.returningKickoff){
+        const runner=S.carrier;
+        const nearest=S.defense.reduce((closest,d)=>!closest||Math.hypot(d.x-runner.x,d.y-runner.y)<Math.hypot(closest.x-runner.x,closest.y-runner.y)?d:closest,null);
+        let dx=-runner.x*.04;
+        if(nearest&&Math.hypot(nearest.x-runner.x,nearest.y-runner.y)<9)dx+=runner.x<=nearest.x?-1:1;
+        move(runner,dx,1,runner.speed*dt*60);
+      }else{
+        let dx=0,dy=0;for(const k of["ArrowLeft","KeyA"])if(S.held.has(k))dx--;for(const k of["ArrowRight","KeyD"])if(S.held.has(k))dx++;
+        for(const k of["ArrowUp","KeyW"])if(S.held.has(k))dy++;for(const k of["ArrowDown","KeyS"])if(S.held.has(k))dy--;
+        if(dx||dy)move(S.carrier,dx,dy,S.carrier.speed*(S.held.has("Space")?1.55:1)*dt*60);
+      }
       updateDefenders(dt,S.carrier);
       if(S.carrier.y>=100){touchdown();return}
       if(S.carrier.y<=0){safety();return}
@@ -441,15 +449,15 @@
     const ballCarrier=S.carrier;
     if(ballCarrier){const b=proj(ballCarrier.x,ballCarrier.y,1.1);ctx.fillStyle="#a65e2c";ctx.beginPath();ctx.ellipse(b.x,b.y,Math.max(5,b.s*.28),Math.max(2,b.s*.14),-.35,0,Math.PI*2);ctx.fill()}
     if(S.kickoff){
-      const progress=Math.min(1,S.kickoff.elapsed/S.kickoff.duration),ballY=24-23*progress,height=2+Math.sin(progress*Math.PI)*18;
+      const progress=Math.min(1,S.kickoff.elapsed/S.kickoff.duration),ballY=85-65*progress,height=2+Math.sin(progress*Math.PI)*24;
       const ball=proj(0,ballY,height);
       ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.beginPath();
-      for(let i=0;i<5;i++){const t=Math.max(0,progress-(4-i)*.035),trail=proj(0,24-23*t,2+Math.sin(t*Math.PI)*18);i===0?ctx.moveTo(trail.x,trail.y):ctx.lineTo(trail.x,trail.y)}
+      for(let i=0;i<5;i++){const t=Math.max(0,progress-(4-i)*.035),trail=proj(0,85-65*t,2+Math.sin(t*Math.PI)*24);i===0?ctx.moveTo(trail.x,trail.y):ctx.lineTo(trail.x,trail.y)}
       ctx.stroke();ctx.globalAlpha=1;ctx.translate(ball.x,ball.y);ctx.rotate(-.5+progress*2.6);
       ctx.fillStyle="#a65e2c";ctx.beginPath();ctx.ellipse(0,0,Math.max(7,ball.s*.34),Math.max(4,ball.s*.19),0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-ball.s*.18,0);ctx.lineTo(ball.s*.18,0);ctx.stroke();ctx.restore();
       ctx.fillStyle="#fff1b8";ctx.font="900 16px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("KICKOFF",w/2,h*.16);
-      ctx.fillStyle="#ffffffdd";ctx.font="700 11px system-ui";ctx.fillText("Aiming for the 1-yard line",w/2,h*.16+19);
+      ctx.fillStyle="#ffffffdd";ctx.font="700 11px system-ui";ctx.fillText("Aiming for the 20-yard line",w/2,h*.16+19);
     }
     if(S.tackle){
       const t=S.tackle,p=proj(t.x,t.y,0),progress=1-t.timer/t.duration,alpha=Math.max(0,t.timer/t.duration);
