@@ -157,11 +157,11 @@
   function setupDefense(){
     const y=S.ball;
     S.defense=[
-      {x:-4.5,y:y+1,s:.095,role:"rush"},{x:-1.5,y:y+1,s:.10,role:"rush"},
-      {x:1.5,y:y+1,s:.10,role:"rush"},{x:4.5,y:y+1,s:.095,role:"rush"},
-      {x:-9,y:y+5,s:.09,role:"zone"},{x:0,y:y+5,s:.09,role:"zone"},{x:9,y:y+5,s:.09,role:"zone"},
-      {x:-18,y:y+6,s:.105,role:"man",target:"R1"},{x:18,y:y+6,s:.105,role:"man",target:"R2"},
-      {x:-8,y:y+13,s:.10,role:"safety"},{x:8,y:y+13,s:.10,role:"safety"}
+      {x:-4.5,y:y+1,s:.12,role:"rush"},{x:-1.5,y:y+1,s:.12,role:"rush"},
+      {x:1.5,y:y+1,s:.12,role:"rush"},{x:4.5,y:y+1,s:.12,role:"rush"},
+      {x:-9,y:y+5,s:.13,role:"zone",target:"R3"},{x:0,y:y+5,s:.13,role:"zone",target:"RB"},{x:9,y:y+5,s:.13,role:"zone",target:"R4"},
+      {x:-18,y:y+6,s:.16,role:"man",target:"R1"},{x:18,y:y+6,s:.16,role:"man",target:"R2"},
+      {x:-8,y:y+13,s:.17,role:"safety",target:"R1"},{x:8,y:y+13,s:.17,role:"safety",target:"R2"}
     ];
   }
   function reset(){
@@ -281,8 +281,16 @@
     if(!target)return;
     for(const d of S.defense){
       let tx=target.x,ty=target.y;
-      if(d.role==="man"&&S.phase!=="pass"){const p=S.players.find(x=>x.role===d.target);if(p){tx=p.x;ty=p.y+1}}
-      else if(d.role==="zone"&&S.phase!=="pass"){tx=d.x;ty=Math.max(S.ball+5,target.y-2)}
+      if(["man","zone","safety"].includes(d.role)){
+        const assigned=S.players.find(p=>p.role===d.target);
+        if(S.phase==="pass"&&d.target!==target.role&&assigned){
+          tx=assigned.x;ty=assigned.y+(d.role==="safety"?3:1);
+        }else if(target.role==="QB"&&assigned){
+          tx=assigned.x;ty=assigned.y+(d.role==="safety"?3:1);
+        }else if(S.phase==="pass"&&d.target===target.role){
+          tx=target.x;ty=target.y+1;
+        }
+      }
       if(d.role==="rush"&&target.role==="QB"&&S.elapsed<1.6){tx=0;ty=S.ball-2}
       if(d.role==="rush"){
         const blocker=S.players
