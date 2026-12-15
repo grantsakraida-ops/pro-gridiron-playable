@@ -97,7 +97,7 @@
     ["ARI","Arizona Cardinals","#97233F","ari"],["ATL","Atlanta Falcons","#A71930","atl"],["BAL","Baltimore Ravens","#241773","bal"],["BUF","Buffalo Bills","#00338D","buf"],["CAR","Carolina Panthers","#0085CA","car"],["CHI","Chicago Bears","#0B162A","chi"],["CIN","Cincinnati Bengals","#FB4F14","cin"],["CLE","Cleveland Browns","#311D00","cle"],["DAL","Dallas Cowboys","#003594","dal"],["DEN","Denver Broncos","#FB4F14","den"],["DET","Detroit Lions","#0076B6","det"],["GB","Green Bay Packers","#203731","gb"],["HOU","Houston Texans","#03202F","hou"],["IND","Indianapolis Colts","#002C5F","ind"],["JAX","Jacksonville Jaguars","#006778","jax"],["KC","Kansas City Chiefs","#E31837","kc"],["LV","Las Vegas Raiders","#111111","lv"],["LAC","Los Angeles Chargers","#0080C6","lac"],["LAR","Los Angeles Rams","#003594","lar"],["MIA","Miami Dolphins","#008E97","mia"],["MIN","Minnesota Vikings","#4F2683","min"],["NE","New England Patriots","#002244","ne"],["NO","New Orleans Saints","#D3BC8D","no"],["NYG","New York Giants","#0B2265","nyg"],["NYJ","New York Jets","#125740","nyj"],["PHI","Philadelphia Eagles","#004C54","phi"],["PIT","Pittsburgh Steelers","#FFB612","pit"],["SF","San Francisco 49ers","#AA0000","sf"],["SEA","Seattle Seahawks","#002244","sea"],["TB","Tampa Bay Buccaneers","#D50A0A","tb"],["TEN","Tennessee Titans","#0C2340","ten"],["WAS","Washington Commanders","#5A1414","wsh"]
   ].map(([abbr,name,color,slug])=>({abbr,name,color,slug}));
   const $=id=>document.getElementById(id),canvas=$("field"),ctx=canvas.getContext("2d");
-  const S={team:teams[3],pos:"home",phase:"pre",play:"quick",down:1,ball:25,first:35,home:0,away:0,q:1,sec:900,playClock:40,players:[],defense:[],routes:[],carrier:null,pass:null,tackle:null,tryAfterTD:false,message:"Choose a play, then press Snap to start.",ticks:0,elapsed:0,clockAcc:0,preClockAcc:0,zoom:1,roster:[],rosterCache:new Map(),rosterRequest:0,held:new Set(),last:0,anim:0};
+  const S={team:teams[3],pos:"home",phase:"pre",play:"quick",down:1,ball:25,first:35,home:0,away:0,q:1,sec:900,playClock:40,players:[],defense:[],routes:[],carrier:null,pass:null,tackle:null,kickoff:null,tryAfterTD:false,message:"Choose a play, then press Snap to start.",ticks:0,elapsed:0,clockAcc:0,preClockAcc:0,zoom:1,roster:[],rosterCache:new Map(),rosterRequest:0,held:new Set(),last:0,anim:0};
   const playNames={quick:"Quick pass",deep:"Four verticals",run:"Inside run",sweep:"Outside run",keeper:"QB keeper"};
   const fallbackRoster=[
     {name:"Quarterback",position:"QB",number:"1"},{name:"Running Back",position:"RB",number:"22"},
@@ -166,7 +166,7 @@
     ];
   }
   function reset(){
-    S.pos="home";S.phase="pre";S.play="quick";S.down=1;S.ball=25;S.first=35;S.home=0;S.away=0;S.q=1;S.sec=900;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.tryAfterTD=false;S.ticks=0;S.elapsed=0;S.clockAcc=0;S.preClockAcc=0;S.zoom=1;
+    S.pos="home";S.phase="pre";S.play="quick";S.down=1;S.ball=25;S.first=35;S.home=0;S.away=0;S.q=1;S.sec=900;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.kickoff=null;S.tryAfterTD=false;S.ticks=0;S.elapsed=0;S.clockAcc=0;S.preClockAcc=0;S.zoom=1;
     S.players=[];S.defense=[];S.held.clear();buildOffense();setupDefense();msg("Choose a play, then press Snap to start.");update();draw();
   }
   function choosePlay(name){if(S.phase!=="pre"||S.pos!=="home")return;S.play=name;setRoutes();msg(`${playNames[name]} selected. Press Snap.`);draw()}
@@ -211,7 +211,7 @@
   function touchdown(){
     S.phase="try";S.tryAfterTD=true;S.ball=98;S.pass=null;S.carrier=null;
     if(S.pos==="home")S.home+=6;else S.away+=6;
-    if(S.pos==="away"){S.away+=1;msg("CPU touchdown and extra point. Your offense takes over.");S.tryAfterTD=false;S.phase="over";S.pos="home";S.ball=25;S.first=35;S.down=1;window.setTimeout(()=>{buildOffense();setupDefense();$("continue").hidden=false;update();draw()},250)}
+    if(S.pos==="away"){S.away+=1;startKickoff("home","CPU touchdown and extra point. Kickoff coming your way.");return}
     else msg("Touchdown! Kick the extra point (+1) or go for two (+2).");
     update();draw();
   }
@@ -219,9 +219,25 @@
     if(S.phase!=="try"||S.pos!=="home")return;
     const good=two?Math.random()<.48:Math.random()<.94;
     if(good)S.home+=two?2:1;
-    S.tryAfterTD=false;S.phase="over";S.pos="away";S.ball=25;S.first=35;S.down=1;
-    msg(good?(two?"Two-point conversion good. CPU receives.":"Extra point good. CPU receives."):(two?"Two-point try failed. CPU receives.":"Extra point missed. CPU receives."));
-    $("continue").hidden=false;update();draw();
+    startKickoff("away",good?(two?"Two-point conversion good. Kickoff to the CPU.":"Extra point good. Kickoff to the CPU."):(two?"Two-point try failed. Kickoff to the CPU.":"Extra point missed. Kickoff to the CPU."));
+  }
+  function startKickoff(receiver,announcement){
+    S.pos=receiver;S.phase="kickoff";S.ball=1;S.first=11;S.down=1;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.tryAfterTD=false;
+    S.kickoff={elapsed:0,duration:1.7,receiver,announcement};
+    if(receiver==="home"){buildOffense();setupDefense()}else{S.players=[];S.defense=[]}
+    msg(`${announcement} The ball is on its way to the 1-yard line.`);
+    update();draw();
+  }
+  function finishKickoff(){
+    const receiver=S.kickoff?.receiver;
+    S.kickoff=null;
+    if(receiver==="away"){
+      msg("Kickoff received at the CPU 1-yard line.");
+      update();draw();cpuDrive();return;
+    }
+    S.phase="pre";S.ball=1;S.first=11;S.down=1;S.playClock=40;buildOffense();setupDefense();
+    msg("Kickoff received at your 1-yard line. Choose a play.");
+    update();draw();
   }
   function safety(){
     if(S.pos==="home")S.away+=2;else S.home+=2;
@@ -231,7 +247,7 @@
   function fieldGoal(){
     if(S.phase!=="pre"||S.down!==4||S.ball<55||S.pos!=="home")return;
     const distance=117-S.ball,prob=Math.max(.35,Math.min(.96,1-(distance-25)*.008));
-    if(Math.random()<prob){S.home+=3;msg(`Field goal good from ${distance} yards. CPU receives.`);S.pos="away";S.ball=25;S.first=35;S.down=1;S.phase="over";window.setTimeout(cpuDrive,850)}
+    if(Math.random()<prob){S.home+=3;startKickoff("away",`Field goal good from ${distance} yards. Kickoff to the CPU.`);return}
     else{msg(`Field goal missed from ${distance} yards. CPU takes over.`);switchPossession(100-S.ball)}
     $("continue").hidden=false;update();draw();
   }
@@ -242,15 +258,17 @@
   }
   function cpuDrive(){
     if(S.pos!=="away"||S.phase==="final")return;
-    let yard=S.ball,down=1,first=Math.min(100,yard+10),count=0;
+    let yard=S.ball,down=1,first=Math.min(100,yard+10),count=0,scored=false,scoreMessage="";
     while(yard<100&&down<=4&&count++<4){
       const gain=Math.floor(Math.random()*11)-1;yard=Math.min(100,yard+gain);
-      if(Math.random()<.045&&yard>55){S.away+=3;msg("CPU field goal. Your offense takes over.");break}
-      if(yard>=100){S.away+=7;msg("CPU touchdown. Your offense takes over.");break}
+      if(Math.random()<.045&&yard>55){S.away+=3;scored=true;scoreMessage="CPU field goal. Kickoff coming your way.";break}
+      if(yard>=100){S.away+=7;scored=true;scoreMessage="CPU touchdown. Kickoff coming your way.";break}
       if(yard>=first){down=1;first=Math.min(100,yard+10)}else down++;
     }
-    if(yard<100&&down>4)msg("CPU turns it over on downs. Your offense takes over.");
+    if(scored){startKickoff("home",scoreMessage);return}
+    const turnover=yard<100&&down>4;
     S.pos="home";S.ball=25;S.first=35;S.down=1;S.phase="over";S.playClock=40;buildOffense();setupDefense();
+    msg(turnover?`CPU turned it over on downs. Your offense takes over at ${ownLabel(S.ball)}.`:`CPU drive ended. Your offense takes over at ${ownLabel(S.ball)}.`);
     $("continue").hidden=false;update();draw();
   }
   function continuePlay(){
@@ -392,6 +410,17 @@
     if(S.pass){const t=S.pass.target,frac=Math.min(1,S.pass.t/.82),x=S.pass.fromX+(t.x-S.pass.fromX)*frac,y=S.pass.fromY+(t.y+1-S.pass.fromY)*frac,z=Math.sin(frac*Math.PI)*9,ball=proj(x,y,z);ctx.fillStyle="#9c582b";ctx.beginPath();ctx.ellipse(ball.x,ball.y,Math.max(4,ball.s*.25),Math.max(2,ball.s*.12),-.3,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#fff";ctx.stroke()}
     const ballCarrier=S.carrier;
     if(ballCarrier){const b=proj(ballCarrier.x,ballCarrier.y,1.1);ctx.fillStyle="#a65e2c";ctx.beginPath();ctx.ellipse(b.x,b.y,Math.max(5,b.s*.28),Math.max(2,b.s*.14),-.35,0,Math.PI*2);ctx.fill()}
+    if(S.kickoff){
+      const progress=Math.min(1,S.kickoff.elapsed/S.kickoff.duration),ballY=24-23*progress,height=2+Math.sin(progress*Math.PI)*18;
+      const ball=proj(0,ballY,height);
+      ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.beginPath();
+      for(let i=0;i<5;i++){const t=Math.max(0,progress-(4-i)*.035),trail=proj(0,24-23*t,2+Math.sin(t*Math.PI)*18);i===0?ctx.moveTo(trail.x,trail.y):ctx.lineTo(trail.x,trail.y)}
+      ctx.stroke();ctx.globalAlpha=1;ctx.translate(ball.x,ball.y);ctx.rotate(-.5+progress*2.6);
+      ctx.fillStyle="#a65e2c";ctx.beginPath();ctx.ellipse(0,0,Math.max(7,ball.s*.34),Math.max(4,ball.s*.19),0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-ball.s*.18,0);ctx.lineTo(ball.s*.18,0);ctx.stroke();ctx.restore();
+      ctx.fillStyle="#fff1b8";ctx.font="900 16px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("KICKOFF",w/2,h*.16);
+      ctx.fillStyle="#ffffffdd";ctx.font="700 11px system-ui";ctx.fillText("Aiming for the 1-yard line",w/2,h*.16+19);
+    }
     if(S.tackle){
       const t=S.tackle,p=proj(t.x,t.y,0),progress=1-t.timer/t.duration,alpha=Math.max(0,t.timer/t.duration);
       ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle="#ffd34e";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(p.x,p.y,12+progress*22,7+progress*12,0,0,Math.PI*2);ctx.stroke();
@@ -481,6 +510,11 @@
     const zoomTarget=S.tackle?1.7:S.phase==="live"&&S.carrier&&S.carrier.role.startsWith("R")?1.7:1;
     S.zoom+=(zoomTarget-S.zoom)*Math.min(1,dt*6);
     if((S.phase==="live"||S.phase==="pass")&&dt>0)tick(dt);
+    else if(S.phase==="kickoff"){
+      S.kickoff.elapsed+=dt;
+      if(S.kickoff.elapsed>=S.kickoff.duration)finishKickoff();
+      else draw();
+    }
     else if(S.phase==="pre"){
       if(S.pos==="home"){
         S.preClockAcc+=dt;
