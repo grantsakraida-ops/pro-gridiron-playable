@@ -4,6 +4,6 @@ Playable browser football simulator prototype. Download `index.html` and open it
 
 Choose a play, snap the ball, move with the **arrow keys**, and pass with **1–4**. Space snaps the ball before the play and sprints while carrying it.
 
-The prototype has 11 players on each side, a perspective field, player sprites, downs, scoring, conversions, turnovers, punts, field goals, and simplified CPU drives. Live ESPN roster data is optional; generic players are used when the roster service is unavailable.
+The prototype has 11 players on each side, linemen who block the defensive front, and a perspective field. Completed passes zoom in so you can run after the catch with the arrow keys. Play calls include inside run, outside run, and quarterback keeper. It also includes downs, scoring, conversions, turnovers, punts, field goals, and simplified CPU drives. Live ESPN roster data is optional; generic players are used when the roster service is unavailable.
 
 This is a fan-made prototype, not an official NFL game. It does not implement every NFL rule and does not include photorealistic 3D assets.
