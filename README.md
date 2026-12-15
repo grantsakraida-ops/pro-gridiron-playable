@@ -1,4 +1,4 @@
-# Pro Gridiron
+# Pro Football League
 
 Playable browser football simulator prototype. Download `index.html` and open it in Safari or another modern browser.
 
