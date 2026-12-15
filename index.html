@@ -417,7 +417,7 @@
     ctx.setTransform(dpr,0,0,dpr,0,0);draw();
   }
   function proj(x,y,z=0){
-    const w=canvas.clientWidth,h=canvas.clientHeight,ballY=S.carrier?.y??S.ball;
+    const w=canvas.clientWidth,h=canvas.clientHeight,ballY=S.returningKickoff&&S.kicker?S.kicker.y:S.carrier?.y??S.ball;
     const camY=ballY-40,camZ=25,cos=.906,sin=.423;
     const depth=(y-camY)*cos-(z-camZ)*sin;
     if(depth<1)return{x:-999,y:-999,s:0};
@@ -525,7 +525,11 @@
     ctx.fillStyle=def?"#15212c":"#fff";ctx.font=`900 ${Math.max(5,u*.43)}px system-ui`;ctx.textAlign="center";ctx.textBaseline="middle";
     const label=p.position==="K"?"K":def?String(index+1):p.role.startsWith("OL")?p.role.slice(2):p.role==="QB"?"Q":p.role==="RB"?"R":p.role.startsWith("R")?p.role.slice(1):"";
     if(label)ctx.fillText(label,0,-u*.08);
-    if(p===S.carrier){ctx.strokeStyle="#ffd34e";ctx.lineWidth=Math.max(1.5,u*.1);ctx.beginPath();ctx.ellipse(0,-u*.15,u*.72,u*1.05,0,0,Math.PI*2);ctx.stroke()}
+    if(p===S.kicker){
+      ctx.strokeStyle="#45e6bd";ctx.lineWidth=Math.max(2,u*.14);ctx.beginPath();ctx.ellipse(0,-u*.15,u*.85,u*1.2,0,0,Math.PI*2);ctx.stroke();
+      ctx.fillStyle="#a9ffeb";ctx.font=`900 ${Math.max(7,u*.55)}px system-ui`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("YOU",0,-u*1.3);
+    }else if(p===S.carrier&&!S.returningKickoff){ctx.strokeStyle="#ffd34e";ctx.lineWidth=Math.max(1.5,u*.1);ctx.beginPath();ctx.ellipse(0,-u*.15,u*.72,u*1.05,0,0,Math.PI*2);ctx.stroke()}
+    if(p===S.carrier&&S.returningKickoff){ctx.fillStyle="#fff1b8";ctx.font=`900 ${Math.max(6,u*.42)}px system-ui`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("CPU RETURNER",0,-u*1.2)}
     if(!def&&p.role.startsWith("R")&&S.phase==="live"&&S.carrier?.role==="QB"){ctx.strokeStyle="#ffffffaa";ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,-u*.15,u*.83,u*1.17,0,0,Math.PI*2);ctx.stroke()}
     ctx.restore();
   }
@@ -561,7 +565,7 @@
   function frame(now){
     const dt=Math.min(.05,(now-S.last)/1000||0);S.last=now;S.anim+=dt;
     if(S.tackle){S.tackle.timer=Math.max(0,S.tackle.timer-dt);if(S.tackle.timer===0)S.tackle=null}
-    const zoomTarget=S.tackle?1.7:S.phase==="live"&&S.carrier&&S.carrier.role.startsWith("R")?1.7:1;
+    const zoomTarget=S.tackle||S.returningKickoff?1.7:S.phase==="live"&&S.carrier&&S.carrier.role.startsWith("R")?1.7:1;
     S.zoom+=(zoomTarget-S.zoom)*Math.min(1,dt*6);
     if((S.phase==="live"||S.phase==="pass")&&dt>0)tick(dt);
     else if(S.phase==="kickoff-ready"){
