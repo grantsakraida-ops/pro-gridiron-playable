@@ -80,6 +80,7 @@
       <div class="row"><button class="action play" data-play="quick">Quick pass</button><button class="action play" data-play="deep">Four verticals</button><button class="action play" data-play="run">Inside run</button><button class="action play" data-play="sweep">Outside run</button><button class="action play" data-play="keeper">QB keeper</button></div>
       <div class="row" style="margin-top:7px"><button class="action primary" id="snap">Snap · Space</button><button class="action" id="kick" disabled>Field goal</button><button class="action" id="punt" disabled>Punt</button></div>
       <div class="row" id="tryControls" style="margin-top:7px" hidden><button class="action gold" id="extra">Kick extra point (+1)</button><button class="action" id="twoPoint">Go for 2 (+2)</button></div>
+      <div class="row" style="margin-top:7px"><button class="action gold" id="kickoffButton" hidden>Kick off</button></div>
     </section>
     <section class="card"><div class="card-title">Throw to a receiver <small>Click or press 1–4</small></div>
       <div class="target-grid" id="targets"></div>
@@ -119,6 +120,8 @@
     $("snap").disabled=!active;$("kick").disabled=!(active&&S.down===4&&S.ball>=55);$("punt").disabled=!(active&&S.down===4);
     document.querySelectorAll(".play").forEach(b=>b.disabled=!active);
     $("tryControls").hidden=!S.tryAfterTD;
+    $("kickoffButton").hidden=S.phase!=="kickoff-ready";
+    if(S.phase==="kickoff-ready")$("kickoffButton").textContent=`Kick off to ${S.kickoff.receiver==="home"?S.team.abbr:"CPU"}`;
     const targets=$("targets");targets.replaceChildren();
     for(let i=1;i<=4;i++){
       const p=S.players.find(x=>x.role==="R"+i)||{name:`Receiver ${i}`,position:"WR",number:"—"};
@@ -222,10 +225,16 @@
     startKickoff("away",good?(two?"Two-point conversion good. Kickoff to the CPU.":"Extra point good. Kickoff to the CPU."):(two?"Two-point try failed. Kickoff to the CPU.":"Extra point missed. Kickoff to the CPU."));
   }
   function startKickoff(receiver,announcement){
-    S.pos=receiver;S.phase="kickoff";S.ball=1;S.first=11;S.down=1;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.returningKickoff=false;S.tryAfterTD=false;
+    S.pos=receiver;S.phase="kickoff-ready";S.ball=1;S.first=11;S.down=1;S.playClock=40;S.pass=null;S.carrier=null;S.tackle=null;S.returningKickoff=false;S.tryAfterTD=false;
     S.kickoff={elapsed:0,duration:1.7,receiver,announcement};
     if(receiver==="home"){buildOffense();setupDefense()}else{S.players=[];S.defense=[]}
-    msg(`${announcement} The ball is on its way to the 1-yard line.`);
+    msg(`${announcement} Press Kick off to launch the ball toward the 1-yard line.`);
+    update();draw();
+  }
+  function kickOff(){
+    if(S.phase!=="kickoff-ready"||!S.kickoff)return;
+    S.phase="kickoff";S.kickoff.elapsed=0;
+    msg(`Kickoff! The ball is flying to the ${S.kickoff.receiver==="home"?S.team.abbr:"CPU"} 1-yard line.`);
     update();draw();
   }
   function finishKickoff(){
@@ -550,7 +559,7 @@
   }
   document.querySelectorAll(".play").forEach(b=>b.addEventListener("click",()=>choosePlay(b.dataset.play)));
   $("snap").addEventListener("click",snap);$("kick").addEventListener("click",fieldGoal);$("punt").addEventListener("click",punt);
-  $("extra").addEventListener("click",()=>conversion(false));$("twoPoint").addEventListener("click",()=>conversion(true));$("continue").addEventListener("click",continuePlay);$("newGame").addEventListener("click",reset);
+  $("extra").addEventListener("click",()=>conversion(false));$("twoPoint").addEventListener("click",()=>conversion(true));$("kickoffButton").addEventListener("click",kickOff);$("continue").addEventListener("click",continuePlay);$("newGame").addEventListener("click",reset);
   teams.forEach(t=>{const o=document.createElement("option");o.value=t.abbr;o.textContent=t.name;$("teamSelect").append(o)});
   $("teamSelect").value=S.team.abbr;
   $("teamSelect").addEventListener("change",()=>{S.team=teams.find(t=>t.abbr===$("teamSelect").value)||teams[3];S.roster=[];buildOffense();update();draw();loadRoster(S.team)});
